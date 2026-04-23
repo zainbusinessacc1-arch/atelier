@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getClient } from "@/lib/anthropic";
+import { resolveApiKey, streamMessage, type ChatTurn } from "@/lib/llm";
 import {
   appendMessage,
   getConversation,
@@ -71,13 +71,13 @@ export async function POST(req: Request) {
   }
 
   // Build the model messages history.
-  const history = clampHistory(listMessages(conv.id)).map((m) => ({
+  const history: ChatTurn[] = clampHistory(listMessages(conv.id)).map((m) => ({
     role: m.role === "assistant" ? ("assistant" as const) : ("user" as const),
     content: m.content,
   }));
 
-  // Attachments: prepend as a synthetic "context" user turn, so they're
-  // always available without blowing past history each time.
+  // Attachments: merge into the first user turn so the alternating
+  // user/assistant invariant is preserved.
   const attachments = listAttachments(conv.id);
   if (attachments.length) {
     const attText = attachments
@@ -86,17 +86,23 @@ export async function POST(req: Request) {
           `--- file: ${a.name} (${a.mime ?? "text"}, ${a.size ?? a.content.length} bytes) ---\n${a.content}`,
       )
       .join("\n\n");
-    history.unshift({
-      role: "user",
-      content: `# Attached files (context)\n\n${attText}`,
-    });
+    const firstUserIdx = history.findIndex((m) => m.role === "user");
+    const prefix = `# Attached files (context)\n\n${attText}\n\n---\n\n`;
+    if (firstUserIdx >= 0) {
+      history[firstUserIdx] = {
+        ...history[firstUserIdx],
+        content: prefix + history[firstUserIdx].content,
+      };
+    } else {
+      history.unshift({ role: "user", content: prefix.trimEnd() });
+    }
   }
 
   // Resolve settings.
   const temperature =
     body.temperature ?? getSetting<number>("temperature") ?? 0.7;
   const maxTokens =
-    body.maxTokens ?? getSetting<number>("max_tokens") ?? 4096;
+    body.maxTokens ?? getSetting<number>("max_tokens") ?? 1024;
   const autoRoute = body.autoRoute ?? getSetting<boolean>("auto_route") ?? false;
 
   let modelId =
@@ -104,7 +110,6 @@ export async function POST(req: Request) {
     conv.model_id ??
     getSetting<string>("default_model_id") ??
     DEFAULT_MODEL_ID;
-  let routeReason: string | null = null;
   if (autoRoute) {
     const routed = routeModel({
       prompt: body.content,
@@ -114,18 +119,18 @@ export async function POST(req: Request) {
       ),
     });
     modelId = routed.modelId;
-    routeReason = routed.reason;
   }
   const model = MODELS.find((m) => m.id === modelId) ?? MODELS[1];
   const clampedMaxTokens = Math.min(maxTokens, model.maxOutput);
 
-  // Open the stream.
-  let client;
-  try {
-    client = getClient();
-  } catch (err) {
+  // Verify API key up-front to return a clean JSON error rather than
+  // erroring mid-stream.
+  if (!resolveApiKey()) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "No API key" },
+      {
+        error:
+          "No Quatarly API key configured. Open Settings in the app and paste your key.",
+      },
       { status: 400 },
     );
   }
@@ -154,27 +159,26 @@ export async function POST(req: Request) {
         messageId: assistantMsg.id,
         modelId: model.id,
       });
-      if (routeReason) {
-        send({ type: "delta", text: "" }); // ensure flush
-      }
 
       try {
-        const anthropicStream = client.messages.stream({
-          model: model.id,
-          system: conv.system_prompt ?? undefined,
-          max_tokens: clampedMaxTokens,
-          temperature,
-          messages: history,
-        });
+        const result = await streamMessage(
+          {
+            model: model.id,
+            systemPrompt: conv.system_prompt ?? undefined,
+            messages: history,
+            temperature,
+            maxTokens: clampedMaxTokens,
+          },
+          {
+            onDelta: (t) => {
+              fullText += t;
+              send({ type: "delta", text: t });
+            },
+          },
+        );
 
-        anthropicStream.on("text", (t: string) => {
-          fullText += t;
-          send({ type: "delta", text: t });
-        });
-
-        const finalMsg = await anthropicStream.finalMessage();
-        inputTokens = finalMsg.usage.input_tokens;
-        outputTokens = finalMsg.usage.output_tokens;
+        inputTokens = result.usage.inputTokens;
+        outputTokens = result.usage.outputTokens;
 
         // Persist final content + tokens.
         appendMessageFinal(assistantMsg.id, fullText, inputTokens, outputTokens);
@@ -188,7 +192,6 @@ export async function POST(req: Request) {
         send({ type: "done" });
       } catch (err) {
         const message = err instanceof Error ? err.message : "unknown error";
-        // If we captured partial text, persist it.
         if (fullText) {
           appendMessageFinal(assistantMsg.id, fullText, 0, 0);
         }
@@ -197,11 +200,10 @@ export async function POST(req: Request) {
         controller.close();
       }
 
-      // Silence unused var lint.
+      // Silence unused-var lint.
       void userMsg;
     },
     cancel() {
-      // Persist partial on cancel.
       if (fullText) {
         appendMessageFinal(assistantMsg.id, fullText, inputTokens, outputTokens);
       }

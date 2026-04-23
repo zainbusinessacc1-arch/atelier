@@ -10,14 +10,18 @@ export const TOOLS: Record<string, Tool<any, any>> = {
 };
 
 /**
- * Export Anthropic-compatible tool definitions for use with
- * `client.messages.create({ tools })`. Unwired tools are still exported so
- * Claude can "see" them — the route layer decides which to enable.
+ * Export OpenAI/Quatarly-compatible tool definitions for use in the
+ * `tools` field of a `/v1/chat/completions` request. Unwired tools are still
+ * exported so the model can "see" them — the route layer decides which to
+ * enable.
  */
 export function toolDefinitions() {
   return Object.values(TOOLS).map((t) => ({
-    name: t.schema.id,
-    description: t.schema.description,
-    input_schema: t.schema.inputSchema,
+    type: "function" as const,
+    function: {
+      name: t.schema.id,
+      description: t.schema.description,
+      parameters: t.schema.inputSchema,
+    },
   }));
 }

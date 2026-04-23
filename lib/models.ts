@@ -13,29 +13,29 @@ export interface ModelSpec {
 }
 
 /**
- * Model registry. Update IDs here to track the latest Anthropic releases.
+ * Model registry. Model IDs follow the Quatarly (OpenAI-compatible) naming.
  * Pricing is used for cost estimation in the token meter.
  */
 export const MODELS: ModelSpec[] = [
   {
-    id: "claude-3-5-haiku-latest",
-    label: "Claude Haiku 3.5",
+    id: "claude-3-haiku",
+    label: "Claude Haiku",
     tier: "haiku",
     contextWindow: 200_000,
-    maxOutput: 8192,
+    maxOutput: 4096,
     pricing: { inputPerMTok: 1.0, outputPerMTok: 5.0 },
   },
   {
-    id: "claude-3-5-sonnet-latest",
-    label: "Claude Sonnet 3.5",
+    id: "claude-3-sonnet",
+    label: "Claude Sonnet",
     tier: "sonnet",
     contextWindow: 200_000,
-    maxOutput: 8192,
+    maxOutput: 4096,
     pricing: { inputPerMTok: 3.0, outputPerMTok: 15.0 },
   },
   {
-    id: "claude-3-opus-latest",
-    label: "Claude Opus 3",
+    id: "claude-3-opus",
+    label: "Claude Opus",
     tier: "opus",
     contextWindow: 200_000,
     maxOutput: 4096,
@@ -43,7 +43,7 @@ export const MODELS: ModelSpec[] = [
   },
 ];
 
-export const DEFAULT_MODEL_ID = "claude-3-5-sonnet-latest";
+export const DEFAULT_MODEL_ID = "claude-3-sonnet";
 
 export function getModel(id: string): ModelSpec {
   return MODELS.find((m) => m.id === id) ?? MODELS[1];

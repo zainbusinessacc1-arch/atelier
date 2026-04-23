@@ -82,6 +82,22 @@ function migrate(d: Database.Database) {
     );
     CREATE INDEX IF NOT EXISTS idx_versions_doc ON canvas_versions(doc_id, created_at);
   `);
+
+  // Rename legacy anthropic_api_key -> api_key (one-time, idempotent).
+  const legacy = d
+    .prepare("SELECT value FROM settings WHERE key = ?")
+    .get("anthropic_api_key") as { value: string } | undefined;
+  if (legacy) {
+    const existing = d
+      .prepare("SELECT 1 FROM settings WHERE key = ?")
+      .get("api_key");
+    if (!existing) {
+      d.prepare(
+        "INSERT INTO settings(key,value) VALUES(?,?)",
+      ).run("api_key", legacy.value);
+    }
+    d.prepare("DELETE FROM settings WHERE key = ?").run("anthropic_api_key");
+  }
 }
 
 /** Convenience: read/write a settings key as JSON. */

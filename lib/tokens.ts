@@ -1,6 +1,6 @@
 /**
  * Lightweight token estimator. This is a heuristic — production could hit
- * Anthropic's /v1/messages/count_tokens endpoint. For UI display (estimation
+ * a dedicated /count_tokens endpoint. For UI display (estimation
  * before send, running totals), this is accurate enough and adds no latency.
  *
  * Empirically: ~4 chars/token for mixed English + code. We bump that slightly

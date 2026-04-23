@@ -1,12 +1,12 @@
 # Atelier
 
-> A local-first creative AI workspace powered by Claude.
+> A local-first creative AI workspace powered by the Quatarly API.
 
-Atelier is a minimal, modern desktop-class web app that feels like a creative operating system built around Anthropic's Claude API. It runs entirely on your machine — no backend services, no cloud database. Conversations, API keys, canvas docs, and files live in a local SQLite file on disk.
+Atelier is a minimal, modern desktop-class web app that feels like a creative operating system built around the [Quatarly API](https://api.quatarly.cloud) (OpenAI-compatible Claude access). It runs entirely on your machine — no backend services, no cloud database. Conversations, API keys, canvas docs, and files live in a local SQLite file on disk.
 
 - **Streaming chat** with markdown, code blocks, copy buttons
 - **Split workspace**: chat on the left, editable canvas on the right (with version history + export)
-- **Bring-your-own Claude API key** — stored locally, never committed, never exposed to the client
+- **Bring-your-own Quatarly API key** — stored locally, never committed, never exposed to the client
 - **Model control**: Haiku / Sonnet / Opus, temperature + max tokens per conversation
 - **Model auto-router**: simple explainable heuristic picks a tier based on the prompt
 - **Presets**: Default · Writer · Coder · Strategist · Researcher
@@ -40,7 +40,7 @@ Atelier is a minimal, modern desktop-class web app that feels like a creative op
 │   lib/                   Server + shared code               │
 │     db.ts                SQLite (better-sqlite3) + WAL      │
 │     repo.ts              Typed repository functions         │
-│     anthropic.ts         Claude SDK client                  │
+│     llm.ts               Quatarly fetch client              │
 │     streaming.ts         SSE framing                        │
 │     models.ts            Model registry + pricing           │
 │     router.ts            Model auto-router (v2 ready)       │
@@ -55,7 +55,7 @@ Atelier is a minimal, modern desktop-class web app that feels like a creative op
 └─────────────────────────────────────────────────────────────┘
 ```
 
-The Anthropic API key never crosses the browser — the client calls our own Next.js routes, and the server injects the key from local SQLite into outbound Anthropic requests.
+The Quatarly API key never crosses the browser — the client calls our own Next.js routes, and the server injects the key from local SQLite into outbound `https://api.quatarly.cloud/v1/chat/completions` requests.
 
 ## Folder structure
 
@@ -94,7 +94,7 @@ atelier/
 │   ├── db.ts
 │   ├── repo.ts
 │   ├── api.ts
-│   ├── anthropic.ts
+│   ├── llm.ts
 │   ├── streaming.ts
 │   ├── models.ts
 │   ├── presets.ts
@@ -139,7 +139,7 @@ npm run dev
 # → http://localhost:3000
 ```
 
-On first launch, the Settings modal opens automatically. Paste your Anthropic API key (Claude API keys start with `sk-ant-…`) and hit Save. The key is written only to `data/atelier.sqlite` — it is **never** committed, logged, or sent to the browser.
+On first launch, the Settings modal opens automatically. Paste your Quatarly API key (e.g. `qua_…`) and hit Save. The key is written only to `data/atelier.sqlite` — it is **never** committed, logged, or sent to the browser.
 
 ### Production
 
@@ -152,13 +152,14 @@ npm start
 
 | Variable             | Purpose                                                                 |
 |----------------------|-------------------------------------------------------------------------|
-| `ANTHROPIC_API_KEY`  | Fallback API key when none is stored locally.                            |
+| `QUATARLY_API_KEY`   | Fallback API key when none is stored locally.                            |
+| `QUATARLY_BASE_URL`  | Override the API host (default `https://api.quatarly.cloud`).            |
 | `ATELIER_DB_PATH`    | Override the SQLite file location. Default: `./data/atelier.sqlite`.     |
 
 ## How to use
 
 - **Chat** — type and press **Enter** (Shift+Enter for newline).
-- **Split workspace** — press **⌘J** (Ctrl+J on Windows/Linux) to toggle the canvas. Click **"Send to canvas →"** under any Claude reply to drop it into the editor.
+- **Split workspace** — press **⌘J** (Ctrl+J on Windows/Linux) to toggle the canvas. Click **"Send to canvas →"** under any assistant reply to drop it into the editor.
 - **Canvas** — edit markdown; autosaves. Hit the save icon to create a version snapshot. Use the clock icon to browse & restore versions. Export any doc as `.md`.
 - **Attach files** — click the paperclip in the composer, or drop files there. They are parsed locally and prepended to context.
 - **Command palette** — **⌘K** for everything: new conversation, switch model, change preset, toggle auto-route, open settings.
@@ -178,7 +179,7 @@ npm start
 `lib/router.ts` — the default heuristic uses prompt length, signal keywords, and attachment size. Replace `routeModel` with a small Haiku call that classifies the prompt if you want learned routing. The router is only consulted when the user enables **Auto-route** (toggle in the header or via ⌘K).
 
 ### Add a tool
-`lib/tools/` — implement `Tool<I, O>` and register it in `lib/tools/index.ts`. The structured schema is already Anthropic-compatible, so you can pass them to `client.messages.create({ tools: toolDefinitions() })` when you wire tool_use into `app/api/chat/route.ts`.
+`lib/tools/` — implement `Tool<I, O>` and register it in `lib/tools/index.ts`. The structured schema follows the OpenAI function-calling shape (what Quatarly accepts), so you can drop `toolDefinitions()` straight into the `tools` field of the `/v1/chat/completions` body when you wire tool_use into `app/api/chat/route.ts`.
 
 Example shipped:
 - `file_analysis` — lexical search over the current conversation's attachments (live).
@@ -200,15 +201,15 @@ Back up by copying that file. Delete it to reset.
 
 ## Security
 
-- The API key is read server-side only (`lib/anthropic.ts`). It is never serialized into HTML, never returned to the client, and the `GET /api/settings` endpoint only discloses a boolean `hasApiKey`.
+- The API key is read server-side only (`lib/llm.ts`). It is never serialized into HTML, never returned to the client, and the `GET /api/settings` endpoint only discloses a boolean `hasApiKey`.
 - SQLite uses WAL mode and foreign keys; conversation deletes cascade to messages, attachments, and canvas docs.
 - File uploads are capped at 2 MB and parsed to text server-side. Binary files are not kept.
-- No outbound calls are made except to `api.anthropic.com`.
+- No outbound calls are made except to `api.quatarly.cloud` (or the host set via `QUATARLY_BASE_URL`).
 
 ## Roadmap (v2 architecture ready)
 
 - **Multi-agent orchestration UI** — trigger `writer → critic → planner` pipelines from the canvas (framework in `lib/agents/`).
-- **Anthropic tool_use loop** — pass `toolDefinitions()` to Claude and execute returned tool calls (framework in `lib/tools/`).
+- **Tool-use loop** — pass `toolDefinitions()` in the `tools` field of the chat completions body and execute returned tool calls (framework in `lib/tools/`).
 - **Semantic memory** — swap `file_analysis` from lexical to embedding-backed (sqlite-vec or similar).
 - **Command palette actions** — extend with per-conversation actions (rename, fork, summarize).
 - **Theming** — a `theme` setting field exists; wire additional palettes beyond dark.

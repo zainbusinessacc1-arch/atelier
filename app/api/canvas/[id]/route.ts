@@ -28,7 +28,10 @@ export async function PATCH(req: Request, { params }: Params) {
   };
   const doc = updateCanvasDoc(
     params.id,
-    { title: body.title, content: body.content },
+    {
+      ...(body.title !== undefined && { title: body.title }),
+      ...(body.content !== undefined && { content: body.content }),
+    },
     { snapshot: body.snapshot, label: body.label },
   );
   if (!doc) return NextResponse.json({ error: "not found" }, { status: 404 });

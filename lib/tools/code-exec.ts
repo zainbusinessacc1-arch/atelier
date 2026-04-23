@@ -3,7 +3,7 @@ import type { Tool } from "./types";
 /**
  * Code execution stub. For safety, shipped disabled; to enable, implement
  * `run` using a sandboxed runner (e.g. a Docker-backed sandbox, Deno
- * permissions, or Anthropic's managed code execution tool).
+ * permissions, or an external managed code-execution service).
  */
 export const codeExecTool: Tool<
   { language: "python" | "node"; source: string },

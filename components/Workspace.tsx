@@ -77,6 +77,7 @@ export function Workspace() {
           (s, m) => s + (m.outputTokens ?? 0),
           0,
         ),
+        sessionCostUSD: 0,
       });
     },
     [setStore],
@@ -153,7 +154,7 @@ export function Workspace() {
 
       {!hasApiKey && (
         <div className="pointer-events-none fixed bottom-4 left-1/2 z-20 -translate-x-1/2 rounded-full border border-accent/50 bg-bg-panel px-4 py-1.5 text-[12px] text-accent-ring shadow-glow">
-          Add your Anthropic API key in Settings to start chatting.
+          Add your Quatarly API key in Settings to start chatting.
         </div>
       )}
     </div>

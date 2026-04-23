@@ -16,7 +16,7 @@ interface SettingsPayload {
 
 export async function GET() {
   const payload = {
-    hasApiKey: !!getSetting<string>("anthropic_api_key"),
+    hasApiKey: !!getSetting<string>("api_key"),
     defaultModelId: getSetting<string>("default_model_id") ?? null,
     defaultPresetId: getSetting<string>("default_preset_id") ?? null,
     temperature: getSetting<number>("temperature") ?? 0.7,
@@ -32,9 +32,9 @@ export async function PUT(req: Request) {
 
   if (body.apiKey !== undefined) {
     if (body.apiKey === null || body.apiKey === "") {
-      setSetting("anthropic_api_key", null);
+      setSetting("api_key", null);
     } else {
-      setSetting("anthropic_api_key", body.apiKey);
+      setSetting("api_key", body.apiKey);
     }
   }
   if (body.defaultModelId !== undefined)

@@ -7,7 +7,7 @@ export interface ToolSchema {
   id: string;
   label: string;
   description: string;
-  /** Anthropic-compatible input_schema (JSON Schema subset). */
+  /** JSON Schema subset (OpenAI/Quatarly function-calling compatible). */
   inputSchema: {
     type: "object";
     properties: Record<string, unknown>;

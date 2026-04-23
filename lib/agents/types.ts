@@ -26,6 +26,6 @@ export interface Agent {
   description: string;
   preferredTier: ModelTier;
   systemPrompt: string;
-  /** Implementers call Anthropic and return the output. */
+  /** Implementers call the Quatarly API and return the output. */
   run(input: AgentInput): Promise<AgentOutput>;
 }

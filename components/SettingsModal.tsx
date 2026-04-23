@@ -86,7 +86,7 @@ export function SettingsModal() {
       <div className="space-y-5 text-[13px]">
         <section>
           <h3 className="mb-2 text-[12px] font-semibold uppercase tracking-[0.14em] text-fg-dim">
-            Anthropic API key
+            Quatarly API key
           </h3>
           <div className="flex items-center gap-2">
             <input
@@ -94,7 +94,7 @@ export function SettingsModal() {
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
               placeholder={
-                hasApiKey ? "••••••  (stored locally, paste to replace)" : "sk-ant-…"
+                hasApiKey ? "••••••  (stored locally, paste to replace)" : "qua_…"
               }
               className="h-9 flex-1 rounded-md border border-border bg-bg-panel px-3 text-[13px] text-fg placeholder:text-fg-dim focus:border-accent/50 focus:outline-none focus:ring-2 focus:ring-accent-ring/30"
               autoComplete="off"
@@ -109,7 +109,7 @@ export function SettingsModal() {
           </div>
           <p className="mt-2 text-[11px] text-fg-dim">
             Stored in local SQLite only (`data/atelier.sqlite`). Never leaves
-            this machine. The backend injects it into Anthropic requests.
+            this machine. The backend injects it into Quatarly requests.
           </p>
           {hasApiKey && (
             <button

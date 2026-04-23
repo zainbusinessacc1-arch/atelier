@@ -5,8 +5,7 @@ import { DEFAULT_MODEL_ID, MODELS, type ModelTier } from "./models";
  *
  * Given the user's prompt and optional attachments, pick an appropriate tier.
  * This is intentionally a simple, explainable heuristic — swap it out later
- * for a learned classifier or a small Claude Haiku call that classifies
- * incoming prompts.
+ * for a learned classifier or a cheap Haiku classification call.
  */
 export interface RouteInput {
   prompt: string;

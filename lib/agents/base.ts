@@ -1,5 +1,5 @@
-import { getClient } from "../anthropic";
-import { MODELS, estimateCostUSD, type ModelTier } from "../models";
+import { sendMessage } from "../llm";
+import { MODELS, type ModelTier } from "../models";
 import type { Agent, AgentInput, AgentOutput } from "./types";
 
 export function makeAgent(spec: {
@@ -18,27 +18,19 @@ export function makeAgent(spec: {
     systemPrompt: spec.systemPrompt,
     async run({ prompt, context }: AgentInput): Promise<AgentOutput> {
       const model = MODELS.find((m) => m.tier === spec.preferredTier)!;
-      const client = getClient(context.apiKey);
-      const resp = await client.messages.create({
+      const result = await sendMessage({
         model: model.id,
-        max_tokens: spec.maxTokens ?? Math.min(4096, model.maxOutput),
-        system: spec.systemPrompt,
-        messages: [{ role: "user", content: prompt }],
+        systemPrompt: spec.systemPrompt,
+        message: prompt,
+        maxTokens: spec.maxTokens ?? Math.min(2048, model.maxOutput),
+        apiKey: context.apiKey,
       });
-      const text = resp.content
-        .map((c) => (c.type === "text" ? c.text : ""))
-        .join("")
-        .trim();
-      const input = resp.usage.input_tokens;
-      const output = resp.usage.output_tokens;
-      // Cost is computed up-stream for display; return raw.
-      void estimateCostUSD;
       return {
-        text,
+        text: result.text.trim(),
         tier: model.tier,
         modelId: model.id,
-        inputTokens: input,
-        outputTokens: output,
+        inputTokens: result.usage.inputTokens,
+        outputTokens: result.usage.outputTokens,
       };
     },
   };
