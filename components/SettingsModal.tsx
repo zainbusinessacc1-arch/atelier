@@ -59,8 +59,8 @@ export function SettingsModal() {
         maxTokens,
         autoRoute,
       });
+      setHasApiKey(hasApiKey || !!apiKey);
       setApiKey("");
-      setHasApiKey(true);
       setSaved(true);
       setTimeout(() => setSaved(false), 1500);
     } finally {
