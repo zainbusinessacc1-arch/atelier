@@ -1,0 +1,141 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html,
+body,
+#__next {
+  height: 100%;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  font-feature-settings: "cv11", "ss01", "ss03";
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Scrollbars */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #2a2a34;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3b3b48;
+  background-clip: padding-box;
+}
+
+/* Ambient background gradient */
+.app-shell {
+  background:
+    radial-gradient(1100px 600px at 15% -10%, rgba(201, 106, 58, 0.08), transparent 60%),
+    radial-gradient(900px 500px at 110% 20%, rgba(100, 120, 200, 0.06), transparent 60%),
+    #0a0a0b;
+}
+
+/* Message markdown */
+.prose-atelier {
+  line-height: 1.65;
+  word-break: break-word;
+}
+.prose-atelier p {
+  margin: 0.55rem 0;
+}
+.prose-atelier h1,
+.prose-atelier h2,
+.prose-atelier h3,
+.prose-atelier h4 {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin: 1rem 0 0.5rem;
+}
+.prose-atelier h1 { font-size: 1.3rem; }
+.prose-atelier h2 { font-size: 1.15rem; }
+.prose-atelier h3 { font-size: 1.03rem; }
+.prose-atelier ul,
+.prose-atelier ol {
+  margin: 0.5rem 0 0.5rem 1.25rem;
+}
+.prose-atelier ul { list-style: disc; }
+.prose-atelier ol { list-style: decimal; }
+.prose-atelier li { margin: 0.2rem 0; }
+.prose-atelier a {
+  color: #ff8a5c;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: rgba(255, 138, 92, 0.4);
+}
+.prose-atelier blockquote {
+  border-left: 2px solid #3b3b48;
+  margin: 0.8rem 0;
+  padding: 0.2rem 0 0.2rem 0.9rem;
+  color: #b8b8c0;
+}
+.prose-atelier code:not(pre code) {
+  background: #1e1e26;
+  padding: 0.1em 0.4em;
+  border-radius: 4px;
+  font-size: 0.9em;
+  color: #f2c9a3;
+}
+.prose-atelier pre {
+  background: #0f0f13 !important;
+  border: 1px solid #23232c;
+  border-radius: 8px;
+  padding: 0.9rem 1rem;
+  overflow-x: auto;
+  font-size: 0.88rem;
+  margin: 0.7rem 0;
+}
+.prose-atelier hr {
+  border: 0;
+  border-top: 1px solid #23232c;
+  margin: 1rem 0;
+}
+.prose-atelier table {
+  border-collapse: collapse;
+  margin: 0.7rem 0;
+  font-size: 0.9em;
+}
+.prose-atelier th,
+.prose-atelier td {
+  border: 1px solid #2a2a34;
+  padding: 0.4rem 0.7rem;
+  text-align: left;
+}
+.prose-atelier th { background: #15151a; }
+
+/* Streaming caret */
+.streaming-caret::after {
+  content: "▍";
+  display: inline-block;
+  color: #ff8a5c;
+  margin-left: 1px;
+  animation: pulseDot 1s ease-in-out infinite;
+}
+
+/* Command palette fuzz highlight */
+.cmdk-highlight {
+  color: #ff8a5c;
+  font-weight: 600;
+}
+
+/* Utilities */
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  display: inline-block;
+}
