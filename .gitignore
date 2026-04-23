@@ -1,0 +1,29 @@
+node_modules/
+.next/
+out/
+dist/
+build/
+
+# Local storage
+data/
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+*.db
+
+# Env
+.env
+.env.local
+.env.*.local
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.log
+
+# TS build info
+*.tsbuildinfo
+next-env.d.ts
